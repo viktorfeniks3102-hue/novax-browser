@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src * data:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+  <title>NovaX</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header id="tabbar">
+    <div id="tabs"></div>
+    <button id="newtab" class="icon" title="Новая вкладка (Ctrl+T)">+</button>
+  </header>
+
+  <div id="body">
+    <nav id="side">
+      <div class="logo" title="NovaX">N</div>
+      <button class="side-btn" data-url="https://www.twitch.tv" title="Twitch">🎮</button>
+      <button class="side-btn" data-url="https://discord.com/app" title="Discord">💬</button>
+      <button class="side-btn" data-url="https://www.youtube.com" title="YouTube">▶</button>
+      <button class="side-btn" data-url="https://github.com" title="GitHub">🐙</button>
+      <button class="side-btn" data-url="https://open.spotify.com" title="Spotify">🎵</button>
+      <div class="spacer"></div>
+      <button class="side-btn" data-url="https://webrtc.github.io/samples/src/content/getusermedia/getdisplaymedia/" title="Проверка демонстрации экрана">🖥</button>
+      <button id="gx-btn" class="side-btn accent" title="GX Control (Ctrl+Shift+G)">⚡</button>
+    </nav>
+
+    <main id="main">
+      <div id="toolbar">
+        <button id="back" class="icon" title="Назад">←</button>
+        <button id="forward" class="icon" title="Вперёд">→</button>
+        <button id="reload" class="icon" title="Обновить">⟳</button>
+        <input id="url" type="text" spellcheck="false" placeholder="Поиск или адрес сайта">
+        <span id="shield" title="Заблокировано рекламы">🛡 0</span>
+      </div>
+      <div id="content"></div>
+    </main>
+
+    <aside id="panel" hidden>
+      <h2>⚡ GX Control</h2>
+
+      <section>
+        <h3>CPU <span id="cpu-val">0%</span></h3>
+        <div class="bar"><i id="cpu-bar"></i></div>
+        <label>Лимит CPU
+          <select id="set-cpu">
+            <option value="0">Выкл</option>
+            <option value="50">50%</option>
+            <option value="100">100%</option>
+            <option value="150">150%</option>
+            <option value="200">200%</option>
+          </select>
+        </label>
+        <p class="hint">Проценты от одного ядра. При превышении усыпляется самая тяжёлая фоновая вкладка.</p>
+      </section>
+
+      <section>
+        <h3>RAM <span id="ram-val">0 МБ</span></h3>
+        <div class="bar"><i id="ram-bar"></i></div>
+        <label>Лимит памяти на вкладку
+          <select id="set-ram">
+            <option value="0">Выкл</option>
+            <option value="1024">1 ГБ</option>
+            <option value="2048">2 ГБ</option>
+            <option value="4096">4 ГБ</option>
+          </select>
+        </label>
+        <p class="hint" id="ram-hint" hidden>Нужен перезапуск. <button id="restart" class="link">Перезапустить</button></p>
+      </section>
+
+      <section>
+        <h3>Режим сна вкладок</h3>
+        <label>Усыплять через
+          <select id="set-sleep">
+            <option value="0">Никогда</option>
+            <option value="5">5 мин</option>
+            <option value="10">10 мин</option>
+            <option value="30">30 мин</option>
+          </select>
+        </label>
+      </section>
+
+      <section>
+        <h3>Блокировка рекламы</h3>
+        <label class="row"><input type="checkbox" id="set-adblock"> Включена</label>
+      </section>
+
+      <section>
+        <h3>Горячие вкладки</h3>
+        <div id="hot"></div>
+      </section>
+
+      <section>
+        <h3>Разрешения сайтов</h3>
+        <div id="perms"><p class="hint">Пока ничего не запомнено.</p></div>
+      </section>
+    </aside>
+  </div>
+
+  <div id="modal" hidden></div>
+  <script src="app.js"></script>
+</body>
+</html>

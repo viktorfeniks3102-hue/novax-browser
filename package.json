@@ -1,0 +1,23 @@
+{
+  "name": "novax-browser",
+  "version": "0.1.0",
+  "description": "NovaX — игровой браузер на базе Chromium (Electron) в стиле Opera GX",
+  "main": "main.js",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder"
+  },
+  "devDependencies": {
+    "electron": "^45.8.1",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "dev.novax.browser",
+    "productName": "NovaX",
+    "files": ["main.js", "preload.js", "renderer/**"],
+    "win": { "target": "nsis" },
+    "linux": { "target": ["AppImage", "deb"], "category": "Network" },
+    "mac": { "target": "dmg", "category": "public.app-category.productivity" }
+  }
+}
