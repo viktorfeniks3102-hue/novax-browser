@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Новая вкладка</title>
+<style>
+  :root { --red: #fa1e4e; --glow: 0 0 16px rgba(250, 30, 78, .6); }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; justify-content: center;
+    padding: 24px 16px; color: #e9e9f2; font: 15px system-ui, sans-serif;
+    background: radial-gradient(500px 300px at 50% 0%, #2a0a1a 0%, transparent 70%), #0b0b10; }
+  h1 { margin: 0; text-align: center; font-size: 40px; letter-spacing: .18em; color: var(--red); text-shadow: var(--glow); }
+  #clock { margin: 4px 0 24px; text-align: center; color: #8b8ba3; }
+  form { display: flex; }
+  input { flex: 1; height: 46px; padding: 0 20px; border-radius: 23px; border: 1px solid #262636;
+    background: #12121a; color: inherit; font-size: 16px; outline: none; }
+  input:focus { border-color: var(--red); box-shadow: var(--glow); }
+  .dial { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 26px; }
+  .dial a { padding: 16px 4px; text-align: center; border-radius: 14px; background: #12121a;
+    border: 1px solid #262636; color: inherit; text-decoration: none; font-size: 13px; }
+  .dial a:active { border-color: var(--red); box-shadow: var(--glow); }
+  .dial b { display: block; font-size: 24px; margin-bottom: 4px; }
+</style>
+</head>
+<body>
+  <h1>NOVAX</h1>
+  <div id="clock"></div>
+  <form action="https://duckduckgo.com/" method="get">
+    <input name="q" placeholder="Поиск в DuckDuckGo" autocomplete="off">
+  </form>
+  <div class="dial">
+    <a href="https://www.twitch.tv"><b>🎮</b>Twitch</a>
+    <a href="https://discord.com/app"><b>💬</b>Discord</a>
+    <a href="https://www.youtube.com"><b>▶</b>YouTube</a>
+    <a href="https://github.com"><b>🐙</b>GitHub</a>
+    <a href="https://store.steampowered.com"><b>🕹</b>Steam</a>
+    <a href="https://open.spotify.com"><b>🎵</b>Spotify</a>
+  </div>
+<script>
+  const c = document.getElementById('clock');
+  const tick = () => { c.textContent = new Date().toLocaleString('ru-RU', { weekday: 'long', hour: '2-digit', minute: '2-digit' }); };
+  tick(); setInterval(tick, 10000);
+</script>
+</body>
+</html>

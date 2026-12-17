@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.NovaX" parent="Theme.AppCompat.NoActionBar">
+        <item name="colorPrimary">@color/bg2</item>
+        <item name="colorPrimaryDark">@color/bg2</item>
+        <item name="colorAccent">@color/red</item>
+        <item name="colorControlActivated">@color/red</item>
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:statusBarColor">@color/bg2</item>
+        <item name="android:navigationBarColor">@color/bg2</item>
+        <item name="android:textColorPrimary">@color/text</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+
+    <style name="NovaDialog" parent="Theme.AppCompat.Dialog.Alert">
+        <item name="android:windowBackground">@drawable/bg_dialog</item>
+        <item name="android:textColorPrimary">@color/text</item>
+        <item name="android:textColorSecondary">@color/dim</item>
+        <item name="android:textColor">@color/text</item>
+        <item name="colorAccent">@color/red</item>
+    </style>
+</resources>
