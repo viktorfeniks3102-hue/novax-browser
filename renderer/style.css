@@ -96,3 +96,6 @@ select { background: var(--bg); border: 1px solid var(--line); border-radius: 6p
 .btn.primary { background: var(--red); color: #fff; box-shadow: var(--glow); }
 .btn.primary:disabled { opacity: .4; box-shadow: none; cursor: default; }
 .remember { margin-right: auto; color: var(--dim); display: flex; gap: 6px; align-items: center; }
+
+.side-btn img { width: 22px; height: 22px; border-radius: 5px; }
+.side-btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }

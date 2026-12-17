@@ -21,6 +21,13 @@ android {
         }
     }
 
+    sourceSets {
+        getByName("main") {
+            // общая стартовая страница для ПК и Android
+            assets.srcDirs("src/main/assets", "../../shared")
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

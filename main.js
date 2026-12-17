@@ -9,7 +9,7 @@ const { pathToFileURL } = require('url');
 // ---------------------------------------------------------------- constants
 const TOP = 84;   // высота полосы вкладок (40) + панели навигации (44)
 const SIDE = 58;  // ширина боковой GX-панели
-const NEWTAB = pathToFileURL(path.join(__dirname, 'renderer', 'newtab.html')).href;
+const NEWTAB = pathToFileURL(path.join(__dirname, 'shared', 'newtab.html')).href;
 
 const AD_HOSTS = [
   'doubleclick.net', 'googlesyndication.com', 'googleadservices.com', 'adservice.google.com',

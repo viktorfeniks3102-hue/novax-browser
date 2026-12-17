@@ -15,7 +15,7 @@
   "build": {
     "appId": "dev.novax.browser",
     "productName": "NovaX",
-    "files": ["main.js", "preload.js", "renderer/**"],
+    "files": ["main.js", "preload.js", "renderer/**", "shared/**"],
     "win": { "target": "nsis" },
     "linux": { "target": ["AppImage", "deb"], "category": "Network" },
     "mac": { "target": "dmg", "category": "public.app-category.productivity" }

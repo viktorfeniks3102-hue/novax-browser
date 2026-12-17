@@ -36,6 +36,8 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.CheckBox
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.ScrollView
@@ -98,6 +100,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnReload: TextView
     private lateinit var btnTabs: TextView
     private lateinit var btnGx: TextView
+    private lateinit var siteInfo: ImageView
+    private lateinit var perms: SitePermissions
 
     private var customView: View? = null
     private var customCb: WebChromeClient.CustomViewCallback? = null
@@ -113,6 +117,7 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
         prefs = getSharedPreferences("novax", MODE_PRIVATE)
         defaultUa = WebSettings.getDefaultUserAgent(this)
+        perms = SitePermissions(prefs)
 
         mainLayout = findViewById(R.id.mainLayout)
         container = findViewById(R.id.container)
@@ -125,6 +130,8 @@ class MainActivity : AppCompatActivity() {
         btnReload = findViewById(R.id.btnReload)
         btnTabs = findViewById(R.id.btnTabs)
         btnGx = findViewById(R.id.btnGx)
+        siteInfo = findViewById(R.id.siteInfo)
+        siteInfo.setOnClickListener { showSiteInfo() }
 
         urlBox.setOnEditorActionListener { v, actionId, event ->
             val go = actionId == EditorInfo.IME_ACTION_GO ||
@@ -339,7 +346,7 @@ class MainActivity : AppCompatActivity() {
                 }
                 val name = t.title.ifBlank { displayUrl(t.url).ifBlank { "Новая вкладка" } }
                 val title = TextView(ctx).apply {
-                    text = (if (t.web == null) "💤 " else "") + name
+                    text = name + (if (t.web == null) " (спит)" else "")
                     setTextColor(c(R.color.text))
                     textSize = 15f
                     maxLines = 1
@@ -441,11 +448,12 @@ class MainActivity : AppCompatActivity() {
         }
         box.addView(sleepRow)
 
-        box.addView(button("💤 Усыпить фоновые вкладки сейчас") {
+        box.addView(button("Разрешения сайтов") { showAllSites() })
+        box.addView(button("Усыпить фоновые вкладки сейчас") {
             tabs.forEach { sleepTab(it) }
             toast("Фоновые вкладки усыплены")
         })
-        box.addView(button("🧹 Очистить данные сайтов") {
+        box.addView(button("Очистить куки и кэш") {
             CookieManager.getInstance().removeAllCookies(null)
             WebStorage.getInstance().deleteAllData()
             tabs.forEach { it.web?.clearCache(true) }
@@ -508,6 +516,8 @@ class MainActivity : AppCompatActivity() {
 
             override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
                 t.url = url ?: t.url
+                view.settings.mediaPlaybackRequiresUserGesture =
+                    perms.get(hostOf(url), SitePermissions.AUTOPLAY) != SitePermissions.ALLOW
                 if (isCurrent(t)) {
                     loadingCurrent = true
                     progress.progress = 0
@@ -537,7 +547,11 @@ class MainActivity : AppCompatActivity() {
             }
 
             override fun onCreateWindow(view: WebView, isDialog: Boolean, isUserGesture: Boolean, resultMsg: Message): Boolean {
-                if (!isUserGesture) return false // блокировка всплывающих окон
+                val popupOk = perms.get(hostOf(view.url), SitePermissions.POPUP) == SitePermissions.ALLOW
+                if (!isUserGesture && !popupOk) {
+                    runOnUiThread { toast("Всплывающее окно заблокировано") }
+                    return false
+                }
                 val nt = Tab("about:blank", load = false)
                 tabs.add(nt)
                 switchTo(tabs.size - 1)
@@ -628,17 +642,46 @@ class MainActivity : AppCompatActivity() {
     // ------------------------------------------------------------------ разрешения сайтов
     private fun has(perm: String) = ContextCompat.checkSelfPermission(this, perm) == PackageManager.PERMISSION_GRANTED
 
+    private fun hostOf(url: String?): String? =
+        try { Uri.parse(url).host?.removePrefix("www.") } catch (_: Exception) { null }
+
     private fun askMedia(req: PermissionRequest) {
         val video = req.resources.contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE)
         val audio = req.resources.contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)
         if (!video && !audio) { req.deny(); return }
-        val what = listOfNotNull(if (video) "камера" else null, if (audio) "микрофон" else null).joinToString(" и ")
-        val site = req.origin.host ?: req.origin.toString()
+        val host = hostOf(req.origin.toString())
+        val kinds = listOfNotNull(
+            if (video) SitePermissions.CAMERA else null,
+            if (audio) SitePermissions.MIC else null,
+        )
+        val states = kinds.map { perms.get(host, it) }
+        if (states.any { it == SitePermissions.BLOCK }) { req.deny(); return }
+        if (states.all { it == SitePermissions.ALLOW }) { grantMedia(req, video, audio); return }
+
+        val what = kinds.joinToString(" и ") { SitePermissions.label(it).lowercase() }
+        val remember = CheckBox(this).apply {
+            text = "Запомнить для этого сайта"
+            setTextColor(c(R.color.dim))
+            isChecked = true
+            setPadding(dp(8), dp(8), 0, 0)
+        }
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), 0)
+            addView(TextView(context).apply {
+                text = "${host ?: req.origin} хочет получить доступ: $what."
+                setTextColor(c(R.color.text))
+            })
+            addView(remember)
+        }
+        fun decide(state: Int) {
+            if (remember.isChecked) kinds.forEach { perms.set(host, it, state) }
+        }
         AlertDialog.Builder(this, R.style.NovaDialog)
             .setTitle("Запрос разрешения")
-            .setMessage("$site хочет получить доступ: $what.")
-            .setPositiveButton("Разрешить") { _, _ -> grantMedia(req, video, audio) }
-            .setNegativeButton("Запретить") { _, _ -> req.deny() }
+            .setView(box)
+            .setPositiveButton("Разрешить") { _, _ -> decide(SitePermissions.ALLOW); grantMedia(req, video, audio) }
+            .setNegativeButton("Запретить") { _, _ -> decide(SitePermissions.BLOCK); req.deny() }
             .setOnCancelListener { req.deny() }
             .show()
     }
@@ -664,22 +707,153 @@ class MainActivity : AppCompatActivity() {
         req.grant(res.toTypedArray())
     }
 
+    private fun grantGeo(origin: String, cb: GeolocationPermissions.Callback) {
+        if (has(Manifest.permission.ACCESS_FINE_LOCATION) || has(Manifest.permission.ACCESS_COARSE_LOCATION)) {
+            cb.invoke(origin, true, false)
+        } else {
+            pendingGeo = origin to cb
+            requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), REQ_GEO)
+        }
+    }
+
     private fun askGeo(origin: String, cb: GeolocationPermissions.Callback) {
-        val site = Uri.parse(origin).host ?: origin
+        val host = hostOf(origin)
+        when (perms.get(host, SitePermissions.GEO)) {
+            SitePermissions.BLOCK -> { cb.invoke(origin, false, false); return }
+            SitePermissions.ALLOW -> { grantGeo(origin, cb); return }
+        }
+        val remember = CheckBox(this).apply {
+            text = "Запомнить для этого сайта"
+            setTextColor(c(R.color.dim))
+            isChecked = true
+            setPadding(dp(8), dp(8), 0, 0)
+        }
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), 0)
+            addView(TextView(context).apply {
+                text = "${host ?: origin} хочет узнать ваше местоположение."
+                setTextColor(c(R.color.text))
+            })
+            addView(remember)
+        }
         AlertDialog.Builder(this, R.style.NovaDialog)
             .setTitle("Запрос разрешения")
-            .setMessage("$site хочет узнать ваше местоположение.")
+            .setView(box)
             .setPositiveButton("Разрешить") { _, _ ->
-                if (has(Manifest.permission.ACCESS_FINE_LOCATION) || has(Manifest.permission.ACCESS_COARSE_LOCATION)) {
-                    cb.invoke(origin, true, false)
-                } else {
-                    pendingGeo = origin to cb
-                    requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), REQ_GEO)
-                }
+                if (remember.isChecked) perms.set(host, SitePermissions.GEO, SitePermissions.ALLOW)
+                grantGeo(origin, cb)
             }
-            .setNegativeButton("Запретить") { _, _ -> cb.invoke(origin, false, false) }
+            .setNegativeButton("Запретить") { _, _ ->
+                if (remember.isChecked) perms.set(host, SitePermissions.GEO, SitePermissions.BLOCK)
+                cb.invoke(origin, false, false)
+            }
             .setOnCancelListener { cb.invoke(origin, false, false) }
             .show()
+    }
+
+    // ------------------------------------------------------------------ управление разрешениями (как в Firefox)
+    private fun showSiteInfo() {
+        val t = tabs.getOrNull(current) ?: return
+        val host = hostOf(currentWeb()?.url ?: t.url)
+        if (host.isNullOrEmpty()) { toast("Для этой страницы разрешений нет"); return }
+        showSitePerms(host, backToList = false)
+    }
+
+    private fun showSitePerms(host: String, backToList: Boolean) {
+        val list = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(4), dp(16), dp(4))
+        }
+        var dialog: AlertDialog? = null
+
+        fun rebuild() {
+            list.removeAllViews()
+            for (perm in SitePermissions.ALL) {
+                val state = perms.get(host, perm)
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(dp(4), dp(12), dp(4), dp(12))
+                }
+                row.addView(TextView(this).apply {
+                    text = SitePermissions.label(perm)
+                    setTextColor(c(R.color.text))
+                    textSize = 15f
+                })
+                row.addView(TextView(this).apply {
+                    text = SitePermissions.stateLabel(perm, state)
+                    setTextColor(when (state) {
+                        SitePermissions.ALLOW -> c(R.color.red)
+                        SitePermissions.BLOCK -> c(R.color.dim)
+                        else -> c(R.color.dim)
+                    })
+                    textSize = 13f
+                })
+                row.setOnClickListener {
+                    val ch = SitePermissions.choices(perm)
+                    AlertDialog.Builder(this, R.style.NovaDialog)
+                        .setTitle(SitePermissions.label(perm))
+                        .setSingleChoiceItems(
+                            ch.map { it.second }.toTypedArray(),
+                            ch.indexOfFirst { it.first == state }.coerceAtLeast(0),
+                        ) { d, which ->
+                            perms.set(host, perm, ch[which].first)
+                            d.dismiss()
+                            rebuild()
+                            if (perm == SitePermissions.AUTOPLAY) toast("Применится после обновления страницы")
+                        }
+                        .show()
+                }
+                list.addView(row)
+            }
+        }
+        rebuild()
+
+        dialog = AlertDialog.Builder(this, R.style.NovaDialog)
+            .setTitle(host)
+            .setView(ScrollView(this).apply { addView(list) })
+            .setPositiveButton("Готово") { _, _ -> if (backToList) showAllSites() }
+            .setNegativeButton("Сбросить") { _, _ ->
+                perms.clear(host)
+                toast("Разрешения сайта сброшены")
+                if (backToList) showAllSites()
+            }
+            .setNeutralButton(if (backToList) "Назад" else "Все сайты") { _, _ -> showAllSites() }
+            .show()
+    }
+
+    private fun showAllSites() {
+        val sites = perms.sites()
+        val list = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(4), dp(16), dp(4))
+        }
+        if (sites.isEmpty()) {
+            list.addView(TextView(this).apply {
+                text = "Пока нет сохранённых разрешений. Они появятся, когда ты разрешишь или запретишь что-то сайту."
+                setTextColor(c(R.color.dim))
+                setPadding(dp(4), dp(12), dp(4), dp(12))
+            })
+        }
+        var dialog: AlertDialog? = null
+        for ((host, summary) in sites) {
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(4), dp(12), dp(4), dp(12))
+            }
+            row.addView(TextView(this).apply { text = host; setTextColor(c(R.color.text)); textSize = 15f })
+            row.addView(TextView(this).apply { text = summary; setTextColor(c(R.color.dim)); textSize = 12f })
+            row.setOnClickListener { dialog?.dismiss(); showSitePerms(host, backToList = true) }
+            list.addView(row)
+        }
+        val b = AlertDialog.Builder(this, R.style.NovaDialog)
+            .setTitle("Разрешения сайтов")
+            .setView(ScrollView(this).apply { addView(list) })
+            .setPositiveButton("Закрыть", null)
+        if (sites.isNotEmpty()) {
+            b.setNegativeButton("Сбросить все") { _, _ -> perms.clearAll(); toast("Все разрешения сброшены") }
+        }
+        dialog = b.show()
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
