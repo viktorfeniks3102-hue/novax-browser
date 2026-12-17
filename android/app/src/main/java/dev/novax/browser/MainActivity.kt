@@ -554,7 +554,7 @@ class MainActivity : AppCompatActivity() {
                 fullscreen.addView(view, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
                 fullscreen.visibility = View.VISIBLE
                 mainLayout.visibility = View.GONE
-                setImmersive(true)
+                setFullscreenMode(true)
                 requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
             }
 
@@ -603,7 +603,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     // ------------------------------------------------------------------ полноэкранное видео
-    private fun setImmersive(on: Boolean) {
+    private fun setFullscreenMode(on: Boolean) {
         val ctl = WindowCompat.getInsetsController(window, window.decorView)
         if (on) {
             ctl.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
@@ -621,7 +621,7 @@ class MainActivity : AppCompatActivity() {
         customCb?.onCustomViewHidden()
         customView = null
         customCb = null
-        setImmersive(false)
+        setFullscreenMode(false)
         requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
     }
 
